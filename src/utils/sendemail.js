@@ -23,6 +23,7 @@ const sendEmailViaResend = async (emailData) => {
     to: [emailData.to],
     subject: emailData.subject,
     html: emailData.html,
+    ...(emailData.replyTo ? { replyTo: emailData.replyTo } : {}),
   }).catch((error) => {
     logEmail('ERROR', 'Resend API email send failed:', {
       message: error.message,
@@ -160,7 +161,10 @@ const sendEmailViaZohoAPI = async (emailData) => {
     toAddress: emailData.to,
     subject: emailData.subject,
     content: emailData.html,
-    mailFormat: 'html'
+    mailFormat: 'html',
+    // Best-effort - not confirmed supported by Zoho's send API. The
+    // Resend path above is the one guaranteed to honor it.
+    ...(emailData.replyTo ? { replyTo: emailData.replyTo } : {}),
   };
 
   // Try posting to /messages directly first (works in some orgs)
@@ -270,7 +274,7 @@ const withRetries = async (fn, { attempts = 3, delayMs = 1500, label = 'operatio
 };
 
 // Main email sending function
-exports.sendEmail = async ({ to, subject, html }) => {
+exports.sendEmail = async ({ to, subject, html, replyTo }) => {
   // Validate required fields
   if (!to) {
     console.error('Email send error: No recipients defined - "to" field is required');
@@ -285,7 +289,7 @@ exports.sendEmail = async ({ to, subject, html }) => {
     return false;
   }
 
-  const emailData = { to, subject, html };
+  const emailData = { to, subject, html, replyTo };
   let lastError;
 
   // Prefer Zoho Mail API when refresh_token is configured (no SMTP, DO-friendly)
