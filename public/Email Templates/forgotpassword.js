@@ -873,6 +873,41 @@ exports.getAdminNewPurchaseOrderEmail = (order) => {
   `;
 };
 
+// Sent monthly (25th) asking for next month's promotional offer - see
+// send-monthly-promo-request.js at the repo root.
+exports.getMonthlyPromoRequestEmail = ({ monthLabel, replyToEmail }) => {
+  return `
+    <div style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 30px;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <tr>
+          <td style="padding: 20px 30px; background-color: #17a2b8; color: #ffffff;">
+            <h1 style="margin: 0; font-size: 24px;">Next Month's Promotional Offer</h1>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 30px;">
+            <p style="font-size: 16px; color: #333;">Hi Gary,</p>
+            <p style="font-size: 15px; color: #555;">
+              It's time to plan the <strong>${monthLabel}</strong> promotional offer for the Car Saloon website.
+            </p>
+            <p style="font-size: 15px; color: #555;">
+              Could you reply with the details of the new offer - what's included, any pricing, and how long it should run? Once we have that, it'll be built into the site's promo popup and banner for the month.
+            </p>
+            <p style="margin-top: 24px; font-size: 15px; color: #333; background-color: #eef6ff; border-left: 4px solid #007bff; padding: 14px 16px; border-radius: 4px;">
+              Please reply directly to this email with the offer details - replies go to <strong>${replyToEmail}</strong>.
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 20px 30px; background-color: #f0f0f0; text-align: center; color: #666; font-size: 13px;">
+            &copy; ${new Date().getFullYear()} CarSaloon. All rights reserved.
+          </td>
+        </tr>
+      </table>
+    </div>
+  `;
+};
+
 
 
 
