@@ -5,6 +5,7 @@ const {
   getBookingRescheduleConfirmedEmail,
   getAdminRescheduleApprovedEmail,
   getBookingDeletedEmail,
+  getBookingDeclinedEmail,
 } = require('../../../public/Email Templates/forgotpassword');
 const Booking = require('../../models/booking')
 const User = require("../../models/user");
@@ -13,6 +14,8 @@ const { upsertBookingCalendarEvent, deleteBookingCalendarEvent } = require("../.
 const { notifyOwners } = require("../../utils/ownerNotify");
 const { resolveCustomerRecipient, resolveCustomerSubject } = require("../../utils/customerEmailTestMode");
 const utils = require("../../utils/utils");
+
+const DEFAULT_DECLINE_REASON = "Sorry, we are very busy at the moment and are unable to take any new bookings.";
 
 exports.createBooking = async (req, res) => {
   try {
@@ -100,7 +103,8 @@ exports.createBooking = async (req, res) => {
       email: booking.email,
       phone: booking.phone,
       booking_status: booking.booking_status,
-      link: `https://api.carsaloon.com.au/user/confirm-booking/${booking._id}`
+      link: `https://api.carsaloon.com.au/user/confirm-booking/${booking._id}`,
+      declineLink: `https://api.carsaloon.com.au/user/decline-booking/${booking._id}`
     };
 
     const html = getAdminNewBookingEmail(adminNotificationData);
@@ -452,6 +456,136 @@ exports.confirmDeleteBooking = async (req, res) => {
     await Booking.findByIdAndDelete(booking._id);
 
     return res.status(200).send(renderMessagePage("Booking Deleted", summary, { color: '#2b7a2b', bg: '#e0f9e0', border: '#a6d8a8' }));
+  } catch (error) {
+    utils.handleError(res, error);
+  }
+};
+
+// Escapes a value before dropping it into an HTML attribute/textarea body
+// below - booking.first_name etc. come from the public booking form, so
+// this page can't trust them to be free of quotes/angle brackets.
+const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const renderDeclineConfirmPage = (booking) => `
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Decline Booking</title>
+    <style>
+      body { font-family: Arial, sans-serif; background-color: #f4f8fb; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+      .box { background-color: #fff3f3; border: 1px solid #e3a6a6; padding: 30px 40px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; max-width: 460px; width: 100%; }
+      .box h1 { color: #a02b2b; margin-bottom: 10px; }
+      .box p { color: #3d3d3d; font-size: 15px; }
+      table { margin: 16px auto; text-align: left; font-size: 14px; color: #333; }
+      td { padding: 2px 10px 2px 0; }
+      label { display: block; text-align: left; font-size: 13px; color: #555; margin-top: 16px; margin-bottom: 6px; }
+      textarea { width: 100%; box-sizing: border-box; font-family: Arial, sans-serif; font-size: 14px; padding: 10px; border-radius: 6px; border: 1px solid #ccc; resize: vertical; }
+      .btn { display: inline-block; padding: 12px 24px; border-radius: 5px; font-weight: bold; text-decoration: none; margin: 12px 6px 0; border: none; font-size: 15px; cursor: pointer; }
+      .btn-decline { background-color: #dc3545; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <h1>Decline This Booking?</h1>
+      <p>The customer will be emailed the message below instead of a confirmation. This cannot be undone.</p>
+      <table>
+        <tr><td><strong>Booking ID:</strong></td><td>${escapeHtml(booking.booking_id || booking._id)}</td></tr>
+        <tr><td><strong>Vehicle:</strong></td><td>${escapeHtml(booking.vehicle_registration || 'N/A')}</td></tr>
+        <tr><td><strong>Customer:</strong></td><td>${escapeHtml(booking.first_name || 'N/A')}</td></tr>
+        <tr><td><strong>Location:</strong></td><td>${escapeHtml(booking.location || 'N/A')}</td></tr>
+      </table>
+      <form method="POST" action="/user/decline-booking/${booking._id}/confirm">
+        <label for="reason">Message to send the customer (edit if "too busy" isn't the real reason):</label>
+        <textarea id="reason" name="reason" rows="4">${escapeHtml(DEFAULT_DECLINE_REASON)}</textarea>
+        <div>
+          <button type="submit" class="btn btn-decline">Yes, Decline Booking</button>
+        </div>
+      </form>
+    </div>
+  </body>
+  </html>
+`;
+
+// ── Step 1: GET — shows a confirmation page (with an editable reason)
+// before anything is declined, same reasoning as requestDeleteBooking:
+// keeps a link-scanner auto-visiting this URL from declining a booking
+// on its own.
+exports.requestDeclineBooking = async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).send(renderMessagePage(
+        "Booking Not Found",
+        "This booking no longer exists.",
+        { color: '#a02b2b', bg: '#fff3f3', border: '#e3a6a6' }
+      ));
+    }
+    if (booking.booking_status !== 'pending') {
+      return res.status(200).send(renderMessagePage(
+        "Already Handled",
+        `This booking has already been marked "${booking.booking_status}" - there's nothing left to decline.`,
+        { color: '#2b5f8a', bg: '#eef6ff', border: '#a6c8e0' }
+      ));
+    }
+    return res.status(200).send(renderDeclineConfirmPage(booking));
+  } catch (error) {
+    utils.handleError(res, error);
+  }
+};
+
+// ── Step 2: POST — the actual decline. Marks the booking cancelled and
+// emails the customer the (possibly edited) message from the form above.
+exports.confirmDeclineBooking = async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).send(renderMessagePage(
+        "Booking Not Found",
+        "This booking no longer exists.",
+        { color: '#a02b2b', bg: '#fff3f3', border: '#e3a6a6' }
+      ));
+    }
+
+    // Idempotency guard - a link-scanner retry or a second click must not
+    // re-decline (and re-email the customer) a booking already handled.
+    if (booking.booking_status !== 'pending') {
+      return res.status(200).send(renderMessagePage(
+        "Already Handled",
+        `This booking has already been marked "${booking.booking_status}" - no email was sent.`,
+        { color: '#2b5f8a', bg: '#eef6ff', border: '#a6c8e0' }
+      ));
+    }
+
+    const reason = (req.body?.reason || '').trim() || DEFAULT_DECLINE_REASON;
+
+    const claimed = await Booking.findOneAndUpdate(
+      { _id: booking._id, booking_status: 'pending' },
+      { $set: { booking_status: 'cancelled', booking_cancel_reason: reason } },
+      { new: true }
+    );
+    if (!claimed) {
+      return res.status(200).send(renderMessagePage(
+        "Already Handled",
+        "This booking was just handled elsewhere - no email was sent.",
+        { color: '#2b5f8a', bg: '#eef6ff', border: '#a6c8e0' }
+      ));
+    }
+
+    if (claimed.email) {
+      await sendEmail({
+        to: resolveCustomerRecipient(claimed.email),
+        subject: resolveCustomerSubject("Your Booking at Car Saloon", claimed.email),
+        html: getBookingDeclinedEmail({ ...claimed.toObject(), reason }),
+      }).catch((error) => {
+        console.error('Failed to send booking-declined email to customer:', error);
+      });
+    }
+
+    const summary = `Booking ${claimed.booking_id || ''} for ${claimed.vehicle_registration || 'the vehicle'} has been declined. The customer has been emailed.`;
+    return res.status(200).send(renderMessagePage("Booking Declined", summary, { color: '#a02b2b', bg: '#fff3f3', border: '#e3a6a6' }));
   } catch (error) {
     utils.handleError(res, error);
   }

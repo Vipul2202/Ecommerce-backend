@@ -8,6 +8,8 @@ router.post("/create-booking",trimRequest.all,controller.createBooking)
 router.get("/confirm-booking/:id",trimRequest.all,controller.confirmBooking)
 router.get("/delete-booking/:id",trimRequest.all,controller.requestDeleteBooking)
 router.post("/delete-booking/:id/confirm",trimRequest.all,controller.confirmDeleteBooking)
+router.get("/decline-booking/:id",trimRequest.all,controller.requestDeclineBooking)
+router.post("/decline-booking/:id/confirm",trimRequest.all,controller.confirmDeclineBooking)
 
 router.get("/manage-booking/:id",trimRequest.all,manageController.getManageBooking)
 router.post("/manage-booking/:id/cancel",trimRequest.all,manageController.cancelBookingByCustomer)
