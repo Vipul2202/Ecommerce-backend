@@ -7,6 +7,7 @@ const path = require("path");
 const Booking = require("../../models/booking");
 const { getReminderPlan, getAppointmentDateTime, buildEmailHtml, SUBJECTS } = require("../../utils/sendBookingReminder");
 const { isTestMode } = require("../../utils/reminderTestMode");
+const { isTestMode: isAdminNotifyTestMode } = require("../../utils/adminNotifyTestMode");
 const utils = require("../../utils/utils");
 
 const MAX_HOURS = 24 * 30;
@@ -131,6 +132,66 @@ exports.setCustomerTestMode = async (req, res) => {
     return res.status(200).json({
       testMode,
       testEmail: testMode ? process.env.REMINDER_TEST_EMAIL || null : null,
+    });
+  } catch (error) {
+    console.log(error);
+    utils.handleError(res, error);
+  }
+};
+
+// Same idea again, but for ADMIN_NOTIFY_TEST_MODE - the toggle that only
+// redirects the "New Booking Received" email sent the moment a customer
+// submits a booking (see createBooking). Kept separate from the two above
+// so flipping it never changes already-deployed reminder/customer-email
+// behavior.
+exports.getAdminNotifyTestModeStatus = async (req, res) => {
+  try {
+    const testMode = isAdminNotifyTestMode();
+    return res.status(200).json({
+      testMode,
+      testEmail: testMode ? process.env.ADMIN_NOTIFY_TEST_EMAIL || null : null,
+    });
+  } catch (error) {
+    console.log(error);
+    utils.handleError(res, error);
+  }
+};
+
+exports.setAdminNotifyTestMode = async (req, res) => {
+  try {
+    const { testMode, testEmail } = req.body || {};
+    if (typeof testMode !== "boolean") {
+      return res.status(400).json({ message: "testMode (boolean) is required" });
+    }
+    if (testMode && !testEmail && !process.env.ADMIN_NOTIFY_TEST_EMAIL) {
+      return res.status(400).json({ message: "Provide testEmail — no ADMIN_NOTIFY_TEST_EMAIL is set yet" });
+    }
+
+    let envContent;
+    try {
+      envContent = fs.readFileSync(ENV_PATH, "utf8");
+    } catch (error) {
+      return res.status(500).json({ message: "Could not read .env on the server" });
+    }
+
+    const lines = envContent.split("\n");
+    const setLine = (key, value) => {
+      const idx = lines.findIndex((l) => l.startsWith(`${key}=`));
+      const line = `${key}=${value}`;
+      if (idx >= 0) lines[idx] = line;
+      else lines.push(line);
+    };
+
+    setLine("ADMIN_NOTIFY_TEST_MODE", testMode ? "true" : "false");
+    if (testMode && testEmail) setLine("ADMIN_NOTIFY_TEST_EMAIL", testEmail);
+    fs.writeFileSync(ENV_PATH, lines.join("\n"));
+
+    process.env.ADMIN_NOTIFY_TEST_MODE = testMode ? "true" : "false";
+    if (testMode && testEmail) process.env.ADMIN_NOTIFY_TEST_EMAIL = testEmail;
+
+    return res.status(200).json({
+      testMode,
+      testEmail: testMode ? process.env.ADMIN_NOTIFY_TEST_EMAIL || null : null,
     });
   } catch (error) {
     console.log(error);
