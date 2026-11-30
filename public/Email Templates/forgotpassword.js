@@ -913,7 +913,7 @@ exports.getBookingDeclinedEmail = (booking) => {
               <tr><td><strong>Requested Time:</strong></td><td>${booking_time || 'N/A'}</td></tr>
             </table>
             <p style="margin-top: 30px; font-size: 14px; color: #777;">
-              We're sorry for the inconvenience and would love to help you another time - feel free to try booking again for a later date.
+              We're very sorry for the inconvenience and would love to help you another time - feel free to try booking again for a later date.
             </p>
           </td>
         </tr>

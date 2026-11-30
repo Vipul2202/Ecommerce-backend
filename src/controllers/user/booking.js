@@ -16,7 +16,7 @@ const { resolveCustomerRecipient, resolveCustomerSubject } = require("../../util
 const { resolveRecipient: resolveAdminRecipient, resolveSubject: resolveAdminSubject } = require("../../utils/adminNotifyTestMode");
 const utils = require("../../utils/utils");
 
-const DEFAULT_DECLINE_REASON = "Sorry, we are very busy at the moment and are unable to take any new bookings.";
+const DEFAULT_DECLINE_REASON = "We are very busy at the moment and are unable to take any new bookings.";
 
 exports.createBooking = async (req, res) => {
   try {
