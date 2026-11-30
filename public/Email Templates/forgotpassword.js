@@ -323,11 +323,11 @@ exports.getAdminNewBookingEmail = (booking) => {
             </div>` : '')
     : `
             <div style="margin-top: 40px; text-align: center;">
-              <a href="${link}" style="background-color: #28a745; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin: 0 6px;">
+              <a href="${link}" style="background-color: #28a745; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin: 6px;">
                 Confirm Booking
               </a>
               ${declineLink ? `
-              <a href="${declineLink}" style="background-color: #dc3545; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin: 0 6px;">
+              <a href="${declineLink}" style="background-color: #dc3545; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin: 6px;">
                 Decline Booking
               </a>` : ''}
             </div>`;
