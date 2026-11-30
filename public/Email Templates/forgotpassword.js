@@ -323,11 +323,11 @@ exports.getAdminNewBookingEmail = (booking) => {
             </div>` : '')
     : `
             <div style="margin-top: 40px; text-align: center;">
-              <a href="${link}" style="background-color: #28a745; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin: 0 6px;">
+              <a href="${link}" style="background-color: #28a745; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin: 6px;">
                 Confirm Booking
               </a>
               ${declineLink ? `
-              <a href="${declineLink}" style="background-color: #dc3545; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin: 0 6px;">
+              <a href="${declineLink}" style="background-color: #dc3545; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin: 6px;">
                 Decline Booking
               </a>` : ''}
             </div>`;
@@ -897,7 +897,7 @@ exports.getBookingDeclinedEmail = (booking) => {
       <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
         <tr>
           <td style="padding: 20px 30px; background-color: #dc3545; color: #ffffff;">
-            <h1 style="margin: 0; font-size: 24px;">Unable To Take Your Booking</h1>
+            <h1 style="margin: 0; font-size: 24px;">Sorry, Unable To Take Your Booking</h1>
           </td>
         </tr>
         <tr>
