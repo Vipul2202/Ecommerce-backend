@@ -13,6 +13,7 @@ const { sendEmail } = require("../../utils/sendemail");
 const { upsertBookingCalendarEvent, deleteBookingCalendarEvent } = require("../../utils/zohoCalendar");
 const { notifyOwners } = require("../../utils/ownerNotify");
 const { resolveCustomerRecipient, resolveCustomerSubject } = require("../../utils/customerEmailTestMode");
+const { resolveRecipient: resolveAdminRecipient, resolveSubject: resolveAdminSubject } = require("../../utils/adminNotifyTestMode");
 const utils = require("../../utils/utils");
 
 const DEFAULT_DECLINE_REASON = "Sorry, we are very busy at the moment and are unable to take any new bookings.";
@@ -117,8 +118,8 @@ exports.createBooking = async (req, res) => {
 
     try {
       await sendEmail({
-        to: adminemail,
-        subject: "New Booking Request",
+        to: resolveAdminRecipient(adminemail),
+        subject: resolveAdminSubject("New Booking Request", adminemail),
         html,
       });
     } catch (error) {
