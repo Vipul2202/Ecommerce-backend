@@ -16,7 +16,19 @@ const { resolveCustomerRecipient, resolveCustomerSubject } = require("../../util
 const { resolveRecipient: resolveAdminRecipient, resolveSubject: resolveAdminSubject } = require("../../utils/adminNotifyTestMode");
 const utils = require("../../utils/utils");
 
-const DEFAULT_DECLINE_REASON = "We are very busy at the moment and are unable to take any new bookings.";
+// Fills the "Unfortunately, ___." clause in getBookingDeclinedEmail - a
+// lowercase, no-trailing-period fragment so it reads naturally there.
+// Admin can override it with anything else that fits the same shape.
+const defaultDeclineReason = (booking) => {
+  const formatDate = (date) => {
+    if (!(date instanceof Date)) return date;
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
+    return `${day}-${month}-${year}`;
+  };
+  return `we're fully booked on ${formatDate(booking.booking_date)} at ${booking.booking_time} and can't take your booking`;
+};
 
 exports.createBooking = async (req, res) => {
   try {
@@ -499,8 +511,8 @@ const renderDeclineConfirmPage = (booking) => `
         <tr><td><strong>Location:</strong></td><td>${escapeHtml(booking.location || 'N/A')}</td></tr>
       </table>
       <form method="POST" action="/user/decline-booking/${booking._id}/confirm">
-        <label for="reason">Message to send the customer (edit if "too busy" isn't the real reason):</label>
-        <textarea id="reason" name="reason" rows="4">${escapeHtml(DEFAULT_DECLINE_REASON)}</textarea>
+        <label for="reason">Fills in "Unfortunately, ___." in the customer email below - edit if "fully booked" isn't the real reason (keep it lowercase, no trailing period):</label>
+        <textarea id="reason" name="reason" rows="4">${escapeHtml(defaultDeclineReason(booking))}</textarea>
         <div>
           <button type="submit" class="btn btn-decline">Yes, Decline Booking</button>
         </div>
@@ -560,7 +572,7 @@ exports.confirmDeclineBooking = async (req, res) => {
       ));
     }
 
-    const reason = (req.body?.reason || '').trim() || DEFAULT_DECLINE_REASON;
+    const reason = (req.body?.reason || '').trim() || defaultDeclineReason(booking);
 
     const claimed = await Booking.findOneAndUpdate(
       { _id: booking._id, booking_status: 'pending' },
