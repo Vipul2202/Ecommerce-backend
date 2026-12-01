@@ -909,7 +909,7 @@ exports.getBookingDeclinedEmail = (booking) => {
             </div>
             <p style="margin-top: 30px; font-size: 15px; color: #555;">
               Thanks for your understanding!<br/>
-              The Car Saloon Team
+              Car Saloon Team
             </p>
           </td>
         </tr>
