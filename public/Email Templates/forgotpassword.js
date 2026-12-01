@@ -883,14 +883,7 @@ exports.getAdminNewPurchaseOrderEmail = (order) => {
 // requestDeclineBooking / confirmDeclineBooking in
 // src/controllers/user/booking.js).
 exports.getBookingDeclinedEmail = (booking) => {
-  const { first_name, vehicle_registration, location, booking_date, booking_time, reason } = booking;
-  const formatDate = (date) => {
-    if (!(date instanceof Date)) return date;
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const year = date.getFullYear();
-    return `${day}-${month}-${year}`;
-  };
+  const { first_name, reason } = booking;
 
   return `
     <div style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 30px;">
@@ -902,18 +895,21 @@ exports.getBookingDeclinedEmail = (booking) => {
         </tr>
         <tr>
           <td style="padding: 30px;">
-            <p style="font-size: 16px; color: #333;">Hello ${first_name || ''},</p>
+            <p style="font-size: 16px; color: #333;">Hi ${first_name || 'there'},</p>
             <p style="font-size: 15px; color: #555;">
-              ${reason}
+              Thank you for choosing Car Saloon. Unfortunately, ${reason}. We're very sorry for the inconvenience.
             </p>
-            <table style="font-size: 15px; color: #333; margin-top: 20px;">
-              <tr><td><strong>Booking Location:</strong></td><td>${location || 'N/A'}</td></tr>
-              <tr><td><strong>Vehicle Registration:</strong></td><td>${vehicle_registration || 'N/A'}</td></tr>
-              <tr><td><strong>Requested Date:</strong></td><td>${formatDate(booking_date)}</td></tr>
-              <tr><td><strong>Requested Time:</strong></td><td>${booking_time || 'N/A'}</td></tr>
-            </table>
-            <p style="margin-top: 30px; font-size: 14px; color: #777;">
-              We're very sorry for the inconvenience and would love to help you another time - feel free to try booking again for a later date.
+            <p style="font-size: 15px; color: #555;">
+              We'd love to look after you, so please choose another date and time that suits you.
+            </p>
+            <div style="margin-top: 24px; text-align: center;">
+              <a href="https://carsaloon.com.au/booking" style="background-color: #28a745; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
+                Book Another Time
+              </a>
+            </div>
+            <p style="margin-top: 30px; font-size: 15px; color: #555;">
+              Thanks for your understanding!<br/>
+              The Car Saloon Team
             </p>
           </td>
         </tr>
