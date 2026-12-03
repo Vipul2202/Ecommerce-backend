@@ -93,7 +93,7 @@ const buildEventData = (booking) => {
       `Email: ${booking.email}`,
       `Location: ${booking.location}`,
     ].join('\n'),
-    reminders: [{ action: 'popup', minutes: '-60' }],
+    reminders: [],
   };
 };
 
