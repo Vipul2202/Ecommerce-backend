@@ -157,6 +157,23 @@ const updateBookingCalendarEvent = async (booking) => {
   return { uid: event.uid, etag: event.etag };
 };
 
+// Reads the current event straight from Zoho, for diagnostics (e.g.
+// confirming a reminder change actually took effect on the real calendar,
+// not just in what we last sent). Returns null if never synced.
+const getBookingCalendarEvent = async (booking) => {
+  if (!booking.zoho_calendar_event_id) return null;
+  const calendarUid = getCalendarUidForBooking(booking);
+  if (!calendarUid) return null;
+
+  const accessToken = await getAccessToken();
+  const url = `${getCalendarApiBase()}/calendars/${calendarUid}/events/${booking.zoho_calendar_event_id}`;
+
+  const response = await axios.get(url, {
+    headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+  });
+  return response?.data?.events?.[0] || null;
+};
+
 // Deletes the calendar event tied to a booking (used when a booking is
 // cancelled). Safe to call even if the booking never had one.
 const deleteBookingCalendarEvent = async (booking) => {
@@ -196,4 +213,5 @@ module.exports = {
   updateBookingCalendarEvent,
   deleteBookingCalendarEvent,
   upsertBookingCalendarEvent,
+  getBookingCalendarEvent,
 };
