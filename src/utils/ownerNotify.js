@@ -10,6 +10,12 @@ const getOwnerRecipients = (booking) => {
     midland: process.env.MIDLAND_EMAIL,
   };
   const bookingLocation = booking.location ? booking.location.toLowerCase().trim() : '';
+
+  // Midland is fully self-contained to its own inbox - info@ never gets
+  // involved for that branch, unlike Myaree which still copies in admin.
+  if (bookingLocation === 'midland') {
+    return [locationEmails.midland || process.env.ADMIN_EMAIL];
+  }
   return [process.env.ADMIN_EMAIL, locationEmails[bookingLocation]];
 };
 
