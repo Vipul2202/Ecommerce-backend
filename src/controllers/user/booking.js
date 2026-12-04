@@ -121,17 +121,25 @@ exports.createBooking = async (req, res) => {
     };
 
     const html = getAdminNewBookingEmail(adminNotificationData);
-    const adminemail = process.env.ADMIN_EMAIL || 'nik.05.jindal@gmail.com';
 
-    if (!adminemail) {
-      console.error('ADMIN_EMAIL environment variable is not set');
+    // Midland's approval requests go straight to its own inbox - info@
+    // never sees them, unlike Myaree (and anything else) which still goes
+    // to the admin inbox. Falls back to ADMIN_EMAIL if MIDLAND_EMAIL is
+    // ever unset, so a misconfiguration doesn't silently drop the booking.
+    const bookingLocation = booking.location ? booking.location.toLowerCase().trim() : '';
+    const notifyEmail = bookingLocation === 'midland'
+      ? (process.env.MIDLAND_EMAIL || process.env.ADMIN_EMAIL || 'nik.05.jindal@gmail.com')
+      : (process.env.ADMIN_EMAIL || 'nik.05.jindal@gmail.com');
+
+    if (!notifyEmail) {
+      console.error('No recipient configured for the new-booking notification');
       return res.status(500).json({ message: "Admin email not configured" });
     }
 
     try {
       await sendEmail({
-        to: resolveAdminRecipient(adminemail),
-        subject: resolveAdminSubject("New Booking Request", adminemail),
+        to: resolveAdminRecipient(notifyEmail),
+        subject: resolveAdminSubject("New Booking Request", notifyEmail),
         html,
       });
     } catch (error) {
@@ -287,18 +295,22 @@ exports.confirmBooking = async (req, res) => {
 
       const adminHtml = getAdminNewBookingEmail(adminNotificationData);
       const adminemail = process.env.ADMIN_EMAIL;
+      const bookingLocation = booking.location ? booking.location.toLowerCase().trim() : '';
 
-      // ── 3. Send email to admin ──────────────────────────────────
-      if (adminemail) {
-        await sendEmail({
-          to: adminemail,
-          subject: `Booking Approved - ${booking.vehicle_registration}`,
-          html: adminHtml,
-        }).catch((error) => {
-          console.error('Failed to send admin confirmation email:', error);
-        });
-      } else {
-        console.error('ADMIN_EMAIL environment variable is not set');
+      // ── 3. Send email to admin - skipped for Midland, which is fully
+      // self-contained to its own inbox and never involves info@ ───────
+      if (bookingLocation !== 'midland') {
+        if (adminemail) {
+          await sendEmail({
+            to: adminemail,
+            subject: `Booking Approved - ${booking.vehicle_registration}`,
+            html: adminHtml,
+          }).catch((error) => {
+            console.error('Failed to send admin confirmation email:', error);
+          });
+        } else {
+          console.error('ADMIN_EMAIL environment variable is not set');
+        }
       }
 
       // ── 4. Send email to location-based recipients ──────────────
@@ -307,7 +319,6 @@ exports.confirmBooking = async (req, res) => {
         midland: process.env.MIDLAND_EMAIL,
       };
 
-      const bookingLocation = booking.location ? booking.location.toLowerCase().trim() : '';
       const locationEmail = locationEmails[bookingLocation];
 
       if (locationEmail) {
