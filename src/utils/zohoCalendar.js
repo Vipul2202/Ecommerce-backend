@@ -93,7 +93,9 @@ const buildEventData = (booking) => {
       `Email: ${booking.email}`,
       `Location: ${booking.location}`,
     ].join('\n'),
-    reminders: [],
+    // No reminders wanted (#42) - Zoho's API rejects an empty array here
+    // outright (ARRAY_SIZE_OUT_OF_RANGE, requires 1-4 items if present at
+    // all), so the field has to be omitted entirely rather than sent as [].
   };
 };
 
